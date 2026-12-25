@@ -123,3 +123,16 @@ func TestNearZero(t *testing.T) {
 		t.Error("0.1 vector should not be near zero")
 	}
 }
+
+func TestRandomInUnitDisk(t *testing.T) {
+	rng := rand.New(rand.NewSource(7))
+	for i := 0; i < 1000; i++ {
+		p := RandomInUnitDisk(rng)
+		if p.Z != 0 {
+			t.Fatalf("disk point has non-zero Z: %+v", p)
+		}
+		if p.LengthSquared() >= 1 {
+			t.Fatalf("disk point outside unit circle: %+v", p)
+		}
+	}
+}

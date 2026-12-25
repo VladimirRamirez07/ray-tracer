@@ -1,6 +1,7 @@
 // Package render traces rays through a scene and produces an image. It supports
-// multi-sample antialiasing and recursive diffuse (Lambertian) shading, with
-// gamma correction applied when resolving the accumulated color of each pixel.
+// multi-sample antialiasing and recursive material shading, delegating surface
+// scattering to each hit's material, with gamma correction applied when
+// resolving the accumulated color of each pixel.
 package render
 
 import (
@@ -66,12 +67,11 @@ func toByte(v float64) uint8 {
 	return uint8(255.999 * v)
 }
 
-// Render renders the world at the given resolution, averaging samplesPerPixel
-// jittered samples per pixel and limiting ray recursion to maxDepth bounces.
-// A fixed seed makes renders reproducible.
-func Render(width, height, samplesPerPixel, maxDepth int, world hit.Hittable) *ppm.Image {
+// Render renders the world as seen by cam at the given resolution, averaging
+// samplesPerPixel jittered samples per pixel and limiting ray recursion to
+// maxDepth bounces. A fixed seed makes renders reproducible.
+func Render(cam camera.Camera, width, height, samplesPerPixel, maxDepth int, world hit.Hittable) *ppm.Image {
 	img := ppm.New(width, height)
-	cam := camera.New(float64(width) / float64(height))
 	rng := rand.New(rand.NewSource(1))
 
 	for y := 0; y < height; y++ {
@@ -81,7 +81,7 @@ func Render(width, height, samplesPerPixel, maxDepth int, world hit.Hittable) *p
 				u := (float64(x) + rng.Float64()) / float64(width-1)
 				// Image rows go top-to-bottom; the viewport's +Y points up.
 				v := 1.0 - (float64(y)+rng.Float64())/float64(height-1)
-				sum = sum.Add(rayColor(cam.Ray(u, v), world, maxDepth, rng))
+				sum = sum.Add(rayColor(cam.Ray(u, v, rng), world, maxDepth, rng))
 			}
 			img.Set(x, y, ResolveColor(sum, samplesPerPixel))
 		}

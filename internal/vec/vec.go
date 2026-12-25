@@ -127,3 +127,14 @@ func (v Vec3) NearZero() bool {
 	const s = 1e-8
 	return math.Abs(v.X) < s && math.Abs(v.Y) < s && math.Abs(v.Z) < s
 }
+
+// RandomInUnitDisk returns a random point inside the unit disk on the XY plane
+// (Z = 0), used for camera lens sampling (depth of field).
+func RandomInUnitDisk(rng *rand.Rand) Vec3 {
+	for {
+		p := Vec3{-1 + 2*rng.Float64(), -1 + 2*rng.Float64(), 0}
+		if p.LengthSquared() < 1 {
+			return p
+		}
+	}
+}
