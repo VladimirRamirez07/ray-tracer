@@ -22,23 +22,24 @@ roadmap).
 
 ## Usage
 
-Render the default scene:
+Render the default scene and open it when done:
 
-    go run ./cmd/raytracer -o output.ppm
+    go run ./cmd/raytracer -open
 
 Flags:
 
-- `-o`        output PPM file path (default `output.ppm`)
+- `-o`        output image file, `.png` or `.ppm` (default `output.png`)
 - `-width`    image width in pixels (default 256)
 - `-height`   image height in pixels (default 144)
 - `-samples`  samples per pixel / antialiasing (default 100)
 - `-depth`    maximum ray bounce depth (default 50)
 - `-fov`      vertical field of view in degrees (default 20)
 - `-aperture` lens aperture; larger means more depth-of-field blur (default 0.1)
+- `-open`     open the rendered image in the default viewer when done
 
-The output is a PPM (P3) file. On Windows, open it with a viewer that supports
-PPM, or convert it to PNG (for example with ImageMagick:
-`magick output.ppm output.png`).
+By default the output is a PNG, which opens natively in any image viewer or
+browser; pass an `.ppm` path to get a plain-text PPM instead. The `-open` flag
+opens the finished image automatically.
 
 ## Development
 
