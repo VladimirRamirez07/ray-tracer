@@ -2,6 +2,7 @@ package vec
 
 import (
 	"math"
+	"math/rand"
 	"testing"
 )
 
@@ -89,4 +90,24 @@ func TestUnitZeroPanics(t *testing.T) {
 		}
 	}()
 	New(0, 0, 0).Unit()
+}
+
+func TestRandomInUnitSphere(t *testing.T) {
+	rng := rand.New(rand.NewSource(42))
+	for i := 0; i < 1000; i++ {
+		p := RandomInUnitSphere(rng)
+		if p.LengthSquared() >= 1 {
+			t.Fatalf("point outside unit sphere: %+v (len^2=%v)", p, p.LengthSquared())
+		}
+	}
+}
+
+func TestRandomUnitVector(t *testing.T) {
+	rng := rand.New(rand.NewSource(42))
+	for i := 0; i < 1000; i++ {
+		u := RandomUnitVector(rng)
+		if math.Abs(u.Length()-1) > 1e-9 {
+			t.Fatalf("vector not unit length: %+v (len=%v)", u, u.Length())
+		}
+	}
 }
