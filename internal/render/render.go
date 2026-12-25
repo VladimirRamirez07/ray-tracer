@@ -1,10 +1,12 @@
-// Package render turns rays into colors and colors into an image. In this phase
-// it has no scene geometry yet: every ray simply returns the background sky, so
-// the output is a smooth vertical gradient produced by tracing one ray per
-// pixel through a fixed camera.
+// Package render turns rays into colors and colors into an image. It traces one
+// ray per pixel through a fixed camera; rays that hit scene geometry are shaded
+// by their surface normal, and rays that miss return the background sky.
 package render
 
 import (
+	"math"
+
+	"github.com/VladimirRamirez07/ray-tracer/internal/hit"
 	"github.com/VladimirRamirez07/ray-tracer/internal/ppm"
 	"github.com/VladimirRamirez07/ray-tracer/internal/ray"
 	"github.com/VladimirRamirez07/ray-tracer/internal/vec"
@@ -15,13 +17,22 @@ var (
 	skyHorizon = vec.New(1.0, 1.0, 1.0) // white, toward the horizon
 )
 
-// Sky returns the background color for a ray: a vertical gradient that blends
-// from white at the horizon to light blue overhead, based on the ray's
-// direction.
+// Sky returns the background color for a ray: a vertical gradient from white at
+// the horizon to light blue overhead.
 func Sky(r ray.Ray) vec.Vec3 {
 	unit := r.Direction.Unit()
 	t := 0.5 * (unit.Y + 1.0)
 	return skyHorizon.Scale(1 - t).Add(skyTop.Scale(t))
+}
+
+// RayColor returns the color seen along a ray. If the ray hits the world, the
+// surface is shaded by mapping its unit normal from [-1,1] to [0,1] per channel;
+// otherwise the background sky is returned.
+func RayColor(r ray.Ray, world hit.Hittable) vec.Vec3 {
+	if rec, ok := world.Hit(r, 0, math.Inf(1)); ok {
+		return rec.Normal.Add(vec.New(1, 1, 1)).Scale(0.5)
+	}
+	return Sky(r)
 }
 
 // ToPPMColor converts a color with components in [0,1] to an 8-bit RGB color,
@@ -40,9 +51,9 @@ func toByte(v float64) uint8 {
 	return uint8(255.999 * v)
 }
 
-// RenderSky renders the background gradient at the given resolution using a
-// fixed camera placed at the origin and looking down the -Z axis.
-func RenderSky(width, height int) *ppm.Image {
+// Render renders the given world at the requested resolution using a fixed
+// camera at the origin looking down the -Z axis.
+func Render(width, height int, world hit.Hittable) *ppm.Image {
 	img := ppm.New(width, height)
 
 	aspect := float64(width) / float64(height)
@@ -68,7 +79,7 @@ func RenderSky(width, height int) *ppm.Image {
 				Add(horizontal.Scale(u)).
 				Add(vertical.Scale(v)).
 				Sub(origin)
-			img.Set(x, y, ToPPMColor(Sky(ray.New(origin, dir))))
+			img.Set(x, y, ToPPMColor(RayColor(ray.New(origin, dir), world)))
 		}
 	}
 	return img
