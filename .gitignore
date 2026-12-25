@@ -1,0 +1,20 @@
+# Compiled binaries
+/raytracer
+/raytracer.exe
+/bin/
+*.exe
+*.out
+*.test
+
+# Rendered output images
+*.ppm
+*.png
+
+# Dependencies
+/vendor/
+
+# Editor and OS files
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
