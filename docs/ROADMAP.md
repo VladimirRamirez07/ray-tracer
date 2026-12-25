@@ -12,6 +12,6 @@ and merged through a pull request.
 - [x] Phase 4 - Antialiasing and a diffuse (Lambertian) material.
 - [x] Phase 5 - Materials: metal (reflection) and dielectrics/glass (refraction).
 - [x] Phase 6 - Positionable camera with defocus blur (depth of field).
-- [ ] Phase 7 - Performance: parallel rendering with goroutines, plus benchmarks.
+- [x] Phase 7 - Performance: parallel rendering with goroutines, plus benchmarks.
 - [ ] Phase 8 - Polish: CLI flags, configurable scenes, documentation, and
       example images in the README.
