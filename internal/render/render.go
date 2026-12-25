@@ -27,18 +27,20 @@ func Sky(r ray.Ray) vec.Vec3 {
 	return skyHorizon.Scale(1 - t).Add(skyTop.Scale(t))
 }
 
-// rayColor returns the color seen along a ray. On a surface hit it scatters a
-// new ray in a random Lambertian direction and recurses, losing half its energy
-// per bounce; once depth is exhausted it returns black. Rays that escape return
-// the background sky. tMin is 0.001 to avoid shadow acne from self-intersection.
+// rayColor returns the color seen along a ray. On a surface hit it asks the
+// surface's material to scatter a new ray and recurses, attenuating by the
+// material's color; an absorbed ray contributes black, as does a ray that
+// exhausts the depth budget. Rays that escape return the background sky. tMin is
+// 0.001 to avoid shadow acne from self-intersection.
 func rayColor(r ray.Ray, world hit.Hittable, depth int, rng *rand.Rand) vec.Vec3 {
 	if depth <= 0 {
 		return vec.New(0, 0, 0)
 	}
 	if rec, ok := world.Hit(r, 0.001, math.Inf(1)); ok {
-		target := rec.P.Add(rec.Normal).Add(vec.RandomUnitVector(rng))
-		scattered := ray.New(rec.P, target.Sub(rec.P))
-		return rayColor(scattered, world, depth-1, rng).Scale(0.5)
+		if attenuation, scattered, ok := rec.Mat.Scatter(r, rec, rng); ok {
+			return attenuation.Mul(rayColor(scattered, world, depth-1, rng))
+		}
+		return vec.New(0, 0, 0) // the ray was absorbed
 	}
 	return Sky(r)
 }

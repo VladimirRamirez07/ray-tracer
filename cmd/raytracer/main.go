@@ -1,6 +1,6 @@
 // Command raytracer is the entry point of the ray tracer.
 //
-// Phase 4 renders a small scene of diffuse (Lambertian) spheres with
+// Phase 5 renders a scene combining matte, metal and glass spheres with
 // antialiasing and gamma correction, writing the result to a PPM image.
 package main
 
@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/VladimirRamirez07/ray-tracer/internal/hit"
+	"github.com/VladimirRamirez07/ray-tracer/internal/material"
 	"github.com/VladimirRamirez07/ray-tracer/internal/render"
 	"github.com/VladimirRamirez07/ray-tracer/internal/vec"
 )
@@ -40,9 +41,7 @@ func run(path string, width, height, samples, depth int) error {
 		return fmt.Errorf("invalid depth %d: must be >= 1", depth)
 	}
 
-	world := &hit.List{}
-	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5})      // center sphere
-	world.Add(hit.Sphere{Center: vec.New(0, -100.5, -1), Radius: 100}) // ground
+	world := scene()
 
 	img := render.Render(width, height, samples, depth, world)
 
@@ -56,4 +55,24 @@ func run(path string, width, height, samples, depth int) error {
 		return fmt.Errorf("write ppm: %w", err)
 	}
 	return nil
+}
+
+// scene builds the classic four-sphere showcase: a matte ground, a matte center
+// sphere, a hollow glass sphere on the left and a polished metal sphere on the right.
+func scene() *hit.List {
+	world := &hit.List{}
+
+	ground := material.Lambertian{Albedo: vec.New(0.8, 0.8, 0.0)}
+	center := material.Lambertian{Albedo: vec.New(0.1, 0.2, 0.5)}
+	glass := material.Dielectric{RefIdx: 1.5}
+	metal := material.NewMetal(vec.New(0.8, 0.6, 0.2), 0.0)
+
+	world.Add(hit.Sphere{Center: vec.New(0, -100.5, -1), Radius: 100, Mat: ground})
+	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5, Mat: center})
+	// Hollow glass: an outer sphere and an inner sphere with a negative radius.
+	world.Add(hit.Sphere{Center: vec.New(-1, 0, -1), Radius: 0.5, Mat: glass})
+	world.Add(hit.Sphere{Center: vec.New(-1, 0, -1), Radius: -0.45, Mat: glass})
+	world.Add(hit.Sphere{Center: vec.New(1, 0, -1), Radius: 0.5, Mat: metal})
+
+	return world
 }
