@@ -18,3 +18,7 @@
 *.swp
 .DS_Store
 Thumbs.db
+
+# ...but keep the README gallery images
+!docs/images/
+!docs/images/*.png
