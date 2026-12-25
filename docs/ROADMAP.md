@@ -13,5 +13,15 @@ and merged through a pull request.
 - [x] Phase 5 - Materials: metal (reflection) and dielectrics/glass (refraction).
 - [x] Phase 6 - Positionable camera with defocus blur (depth of field).
 - [x] Phase 7 - Performance: parallel rendering with goroutines, plus benchmarks.
-- [ ] Phase 8 - Polish: CLI flags, configurable scenes, documentation, and
-      example images in the README.
+- [x] Phase 8 - Polish: CLI flags, PNG output, documentation and a README
+      gallery of example renders.
+
+
+## Possible extensions
+
+Ideas for a future iteration, kept out of scope for this version:
+
+- A showcase scene with many randomly placed spheres.
+- A bounding volume hierarchy (BVH) to accelerate scenes with many objects.
+- Triangle meshes and textures.
+- Loading scenes from a configuration file.
