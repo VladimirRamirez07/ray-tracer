@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"testing"
 
+	"github.com/VladimirRamirez07/ray-tracer/internal/camera"
 	"github.com/VladimirRamirez07/ray-tracer/internal/hit"
 	"github.com/VladimirRamirez07/ray-tracer/internal/ray"
 	"github.com/VladimirRamirez07/ray-tracer/internal/vec"
@@ -61,7 +62,16 @@ func TestRayColorMissIsSky(t *testing.T) {
 
 func TestRenderDimensionsAndGradient(t *testing.T) {
 	w, h := 20, 30
-	img := Render(w, h, 16, 2, &hit.List{}) // empty world -> pure sky
+	cam := camera.New(camera.Config{
+		LookFrom:    vec.New(0, 0, 0),
+		LookAt:      vec.New(0, 0, -1),
+		VUp:         vec.New(0, 1, 0),
+		VFOVDegrees: 90,
+		Aspect:      float64(w) / float64(h),
+		Aperture:    0,
+		FocusDist:   1,
+	})
+	img := Render(cam, w, h, 16, 2, &hit.List{}) // empty world -> pure sky
 	if img.Width != w || img.Height != h {
 		t.Fatalf("image is %dx%d, want %dx%d", img.Width, img.Height, w, h)
 	}
