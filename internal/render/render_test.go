@@ -3,10 +3,12 @@ package render
 import (
 	"math"
 	"math/rand"
+	"runtime"
 	"testing"
 
 	"github.com/VladimirRamirez07/ray-tracer/internal/camera"
 	"github.com/VladimirRamirez07/ray-tracer/internal/hit"
+	"github.com/VladimirRamirez07/ray-tracer/internal/material"
 	"github.com/VladimirRamirez07/ray-tracer/internal/ray"
 	"github.com/VladimirRamirez07/ray-tracer/internal/vec"
 )
@@ -77,5 +79,58 @@ func TestRenderDimensionsAndGradient(t *testing.T) {
 	}
 	if top, bottom := img.At(w/2, 0), img.At(w/2, h-1); top.R >= bottom.R {
 		t.Errorf("expected top red %d < bottom red %d (bluer at top)", top.R, bottom.R)
+	}
+}
+
+// benchScene builds a small world and camera for deterministic tests and benchmarks.
+func benchScene(w, h int) (camera.Camera, *hit.List) {
+	world := &hit.List{}
+	world.Add(hit.Sphere{Center: vec.New(0, -100.5, -1), Radius: 100, Mat: material.Lambertian{Albedo: vec.New(0.8, 0.8, 0)}})
+	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5, Mat: material.Lambertian{Albedo: vec.New(0.1, 0.2, 0.5)}})
+	world.Add(hit.Sphere{Center: vec.New(1, 0, -1), Radius: 0.5, Mat: material.NewMetal(vec.New(0.8, 0.6, 0.2), 0)})
+	cam := camera.New(camera.Config{
+		LookFrom:    vec.New(0, 0, 0),
+		LookAt:      vec.New(0, 0, -1),
+		VUp:         vec.New(0, 1, 0),
+		VFOVDegrees: 90,
+		Aspect:      float64(w) / float64(h),
+		Aperture:    0,
+		FocusDist:   1,
+	})
+	return cam, world
+}
+
+// TestRenderDeterministicAcrossWorkers verifies the parallel render produces the
+// exact same image regardless of the number of workers.
+func TestRenderDeterministicAcrossWorkers(t *testing.T) {
+	w, h := 40, 30
+	cam, world := benchScene(w, h)
+	serial := renderWithWorkers(1, cam, w, h, 8, 5, world)
+	parallel := renderWithWorkers(4, cam, w, h, 8, 5, world)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			if serial.At(x, y) != parallel.At(x, y) {
+				t.Fatalf("pixel (%d,%d) differs: serial %+v vs parallel %+v",
+					x, y, serial.At(x, y), parallel.At(x, y))
+			}
+		}
+	}
+}
+
+func BenchmarkRenderSerial(b *testing.B) {
+	w, h := 120, 80
+	cam, world := benchScene(w, h)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		renderWithWorkers(1, cam, w, h, 16, 10, world)
+	}
+}
+
+func BenchmarkRenderParallel(b *testing.B) {
+	w, h := 120, 80
+	cam, world := benchScene(w, h)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		renderWithWorkers(runtime.NumCPU(), cam, w, h, 16, 10, world)
 	}
 }

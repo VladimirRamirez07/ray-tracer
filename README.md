@@ -10,10 +10,11 @@ math, algorithms, and performance engineering.
 
 ## Status
 
-Phase 0 - Foundation. The toolchain, project structure, image-output pipeline
-and CI are in place. Running the program renders a simple RGB gradient to a PPM
-image to validate the pipeline end to end. Real rendering begins in the next
-phases (see the roadmap).
+The renderer traces a scene of matte, metal and glass spheres through a
+positionable camera with depth-of-field blur, using multi-sample antialiasing,
+gamma correction and recursive material shading. Rendering runs in parallel
+across all CPU cores. Final polish and example gallery are in progress (see the
+roadmap).
 
 ## Requirements
 
@@ -21,15 +22,19 @@ phases (see the roadmap).
 
 ## Usage
 
-Render the current demo image:
+Render the default scene:
 
-    go run ./cmd/raytracer -o output.ppm -width 256 -height 256
+    go run ./cmd/raytracer -o output.ppm
 
 Flags:
 
-- `-o`      output PPM file path (default `output.ppm`)
-- `-width`  image width in pixels (default 256)
-- `-height` image height in pixels (default 256)
+- `-o`        output PPM file path (default `output.ppm`)
+- `-width`    image width in pixels (default 256)
+- `-height`   image height in pixels (default 144)
+- `-samples`  samples per pixel / antialiasing (default 100)
+- `-depth`    maximum ray bounce depth (default 50)
+- `-fov`      vertical field of view in degrees (default 20)
+- `-aperture` lens aperture; larger means more depth-of-field blur (default 0.1)
 
 The output is a PPM (P3) file. On Windows, open it with a viewer that supports
 PPM, or convert it to PNG (for example with ImageMagick:
@@ -47,10 +52,29 @@ Common tasks, run from the repository root (PowerShell-friendly):
 If `make` is available, the same tasks are wrapped in the Makefile
 (`make test`, `make build`, `make run`, `make all`).
 
+## Performance
+
+Rendering is parallelized across CPU cores: each image row is rendered by a
+worker goroutine with its own random source seeded from the row index, so the
+image is identical no matter how many workers run (verified by a test). The
+speedup scales with the number of cores on the machine.
+
+Measure it with the built-in benchmarks:
+
+    go test -bench=Render ./internal/render
+
+`BenchmarkRenderSerial` uses a single worker and `BenchmarkRenderParallel` uses
+one per core, so the ratio between them is the parallel speedup.
+
 ## Project structure
 
-    cmd/raytracer/      program entry point
-    internal/ppm/       RGB image buffer and PPM (P3) encoder
+    cmd/raytracer/      program entry point and scene definition
+    internal/vec/       3D vector math and random samplers
+    internal/ray/       the Ray type
+    internal/hit/       Hittable world, hit records, Material interface, Sphere
+    internal/material/  Lambertian, Metal and Dielectric materials
+    internal/camera/    positionable camera with field of view and depth of field
+    internal/render/    ray tracing, antialiasing, gamma, parallel render loop
     docs/ROADMAP.md     phase-by-phase development plan
     .github/workflows/  continuous integration
 
