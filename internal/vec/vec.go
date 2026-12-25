@@ -120,3 +120,10 @@ func RandomUnitVector(rng *rand.Rand) Vec3 {
 		}
 	}
 }
+
+// NearZero reports whether the vector is very close to zero in all components.
+// It is used to catch degenerate scatter directions.
+func (v Vec3) NearZero() bool {
+	const s = 1e-8
+	return math.Abs(v.X) < s && math.Abs(v.Y) < s && math.Abs(v.Z) < s
+}

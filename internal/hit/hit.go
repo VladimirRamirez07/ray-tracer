@@ -1,14 +1,25 @@
 // Package hit defines the scene geometry the renderer can intersect: the
-// Hittable interface, a hit Record describing an intersection, a List that
-// groups objects into a world, and the Sphere primitive.
+// Hittable interface, a hit Record describing an intersection, the Material
+// interface a surface uses to scatter light, a List grouping objects into a
+// world, and the Sphere primitive.
 package hit
 
 import (
 	"math"
+	"math/rand"
 
 	"github.com/VladimirRamirez07/ray-tracer/internal/ray"
 	"github.com/VladimirRamirez07/ray-tracer/internal/vec"
 )
+
+// Material scatters an incoming ray at a surface hit. It returns the color
+// attenuation, the scattered ray, and whether the ray was scattered at all
+// (false means the ray was absorbed). Concrete materials live in the material
+// package; this interface lives here so Record can reference it without an
+// import cycle.
+type Material interface {
+	Scatter(in ray.Ray, rec Record, rng *rand.Rand) (attenuation vec.Vec3, scattered ray.Ray, ok bool)
+}
 
 // Record describes where and how a ray met a surface.
 type Record struct {
@@ -16,6 +27,7 @@ type Record struct {
 	P         vec.Point3 // intersection point
 	Normal    vec.Vec3   // unit normal, always facing against the ray
 	FrontFace bool       // true if the ray hit the outer side of the surface
+	Mat       Material   // the surface material at the hit
 }
 
 // SetFaceNormal stores the normal so it always points against the incoming ray,
@@ -30,8 +42,8 @@ func (rec *Record) SetFaceNormal(r ray.Ray, outward vec.Vec3) {
 	}
 }
 
-// Hittable is anything a ray can intersect within the parameter range
-// [tMin, tMax]. It returns the closest hit in that range, if any.
+// Hittable is anything a ray can intersect within [tMin, tMax]. It returns the
+// closest hit in that range, if any.
 type Hittable interface {
 	Hit(r ray.Ray, tMin, tMax float64) (Record, bool)
 }
@@ -61,10 +73,13 @@ func (l *List) Hit(r ray.Ray, tMin, tMax float64) (Record, bool) {
 	return rec, hitAnything
 }
 
-// Sphere is a sphere defined by its center and radius.
+// Sphere is a sphere defined by its center, radius and material. A negative
+// radius keeps the geometry but flips the normals, which is used to make hollow
+// glass shells.
 type Sphere struct {
 	Center vec.Point3
 	Radius float64
+	Mat    Material
 }
 
 // Hit solves the ray-sphere quadratic and returns the nearest root within
@@ -80,7 +95,6 @@ func (s Sphere) Hit(r ray.Ray, tMin, tMax float64) (Record, bool) {
 	}
 	sqrtd := math.Sqrt(discriminant)
 
-	// Find the nearest root in the acceptable range.
 	root := (-halfB - sqrtd) / a
 	if root < tMin || root > tMax {
 		root = (-halfB + sqrtd) / a
@@ -94,5 +108,6 @@ func (s Sphere) Hit(r ray.Ray, tMin, tMax float64) (Record, bool) {
 	rec.P = r.At(root)
 	outward := rec.P.Sub(s.Center).Div(s.Radius)
 	rec.SetFaceNormal(r, outward)
+	rec.Mat = s.Mat
 	return rec, true
 }

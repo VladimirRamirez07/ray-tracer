@@ -10,7 +10,7 @@ and merged through a pull request.
 - [x] Phase 2 - First render: a simple camera and a gradient sky written to an image.
 - [x] Phase 3 - Geometry: spheres, ray-object intersection, and surface normals.
 - [x] Phase 4 - Antialiasing and a diffuse (Lambertian) material.
-- [ ] Phase 5 - Materials: metal (reflection) and dielectrics/glass (refraction).
+- [x] Phase 5 - Materials: metal (reflection) and dielectrics/glass (refraction).
 - [ ] Phase 6 - Positionable camera with defocus blur (depth of field).
 - [ ] Phase 7 - Performance: parallel rendering with goroutines, plus benchmarks.
 - [ ] Phase 8 - Polish: CLI flags, configurable scenes, documentation, and

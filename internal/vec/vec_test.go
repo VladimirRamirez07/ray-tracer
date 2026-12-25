@@ -111,3 +111,15 @@ func TestRandomUnitVector(t *testing.T) {
 		}
 	}
 }
+
+func TestNearZero(t *testing.T) {
+	if !New(0, 0, 0).NearZero() {
+		t.Error("zero vector should be near zero")
+	}
+	if !New(1e-9, -1e-9, 0).NearZero() {
+		t.Error("tiny vector should be near zero")
+	}
+	if New(0.1, 0, 0).NearZero() {
+		t.Error("0.1 vector should not be near zero")
+	}
+}
