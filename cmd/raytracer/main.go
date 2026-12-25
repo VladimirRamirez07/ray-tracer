@@ -1,8 +1,7 @@
 // Command raytracer is the entry point of the ray tracer.
 //
-// Phase 3 renders a small scene (a sphere resting on a large ground sphere)
-// shaded by surface normals, with the sky as the background, and writes the
-// result to a PPM image.
+// Phase 4 renders a small scene of diffuse (Lambertian) spheres with
+// antialiasing and gamma correction, writing the result to a PPM image.
 package main
 
 import (
@@ -19,25 +18,33 @@ func main() {
 	out := flag.String("o", "output.ppm", "path to the output PPM file")
 	width := flag.Int("width", 256, "image width in pixels")
 	height := flag.Int("height", 144, "image height in pixels")
+	samples := flag.Int("samples", 100, "samples per pixel (antialiasing)")
+	depth := flag.Int("depth", 50, "maximum ray bounce depth")
 	flag.Parse()
 
-	if err := run(*out, *width, *height); err != nil {
+	if err := run(*out, *width, *height, *samples, *depth); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	fmt.Printf("wrote %dx%d image to %s\n", *width, *height, *out)
+	fmt.Printf("wrote %dx%d image (%d spp, depth %d) to %s\n", *width, *height, *samples, *depth, *out)
 }
 
-func run(path string, width, height int) error {
+func run(path string, width, height, samples, depth int) error {
 	if width < 1 || height < 1 {
 		return fmt.Errorf("invalid dimensions %dx%d: width and height must be >= 1", width, height)
+	}
+	if samples < 1 {
+		return fmt.Errorf("invalid samples %d: must be >= 1", samples)
+	}
+	if depth < 1 {
+		return fmt.Errorf("invalid depth %d: must be >= 1", depth)
 	}
 
 	world := &hit.List{}
 	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5})      // center sphere
 	world.Add(hit.Sphere{Center: vec.New(0, -100.5, -1), Radius: 100}) // ground
 
-	img := render.Render(width, height, world)
+	img := render.Render(width, height, samples, depth, world)
 
 	f, err := os.Create(path)
 	if err != nil {

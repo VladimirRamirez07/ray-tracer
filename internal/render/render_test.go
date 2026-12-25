@@ -2,6 +2,7 @@ package render
 
 import (
 	"math"
+	"math/rand"
 	"testing"
 
 	"github.com/VladimirRamirez07/ray-tracer/internal/hit"
@@ -22,55 +23,49 @@ func TestSkyEndpoints(t *testing.T) {
 	}
 }
 
-func TestToPPMColor(t *testing.T) {
-	tests := []struct {
-		in   vec.Vec3
-		want [3]uint8
-	}{
-		{vec.New(0, 0, 0), [3]uint8{0, 0, 0}},
-		{vec.New(1, 1, 1), [3]uint8{255, 255, 255}},
-		{vec.New(0.5, 0.5, 0.5), [3]uint8{127, 127, 127}},
-		{vec.New(-1, 2, 0.5), [3]uint8{0, 255, 127}},
-	}
-	for _, tc := range tests {
-		got := ToPPMColor(tc.in)
-		if got.R != tc.want[0] || got.G != tc.want[1] || got.B != tc.want[2] {
-			t.Errorf("ToPPMColor(%+v) = %+v, want %v", tc.in, got, tc.want)
-		}
+func TestResolveColorAveragesAndGammaCorrects(t *testing.T) {
+	// Four samples summing to (1,1,1) -> average 0.25 -> gamma sqrt(0.25)=0.5.
+	got := ResolveColor(vec.New(1, 1, 1), 4)
+	const want uint8 = 127 // 255.999 * sqrt(0.25) truncated
+	if got.R != want || got.G != want || got.B != want {
+		t.Errorf("ResolveColor = %+v, want all %d", got, want)
 	}
 }
 
-func TestRayColorHitsSphere(t *testing.T) {
-	world := &hit.List{}
-	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5})
-	// Ray straight at the sphere: normal at the hit is (0,0,1) -> color (0.5,0.5,1).
-	got := RayColor(ray.New(vec.New(0, 0, 0), vec.New(0, 0, -1)), world)
-	want := vec.New(0.5, 0.5, 1.0)
-	if math.Abs(got.X-want.X) > eps || math.Abs(got.Y-want.Y) > eps || math.Abs(got.Z-want.Z) > eps {
-		t.Errorf("RayColor(hit) = %+v, want %+v", got, want)
+func TestResolveColorClamps(t *testing.T) {
+	got := ResolveColor(vec.New(100, 100, 100), 1) // way over 1 after gamma
+	if got.R != 255 || got.G != 255 || got.B != 255 {
+		t.Errorf("ResolveColor clamp = %+v, want 255s", got)
 	}
 }
 
-func TestRayColorMissReturnsSky(t *testing.T) {
+func TestRayColorDepthZeroIsBlack(t *testing.T) {
 	world := &hit.List{}
 	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5})
-	r := ray.New(vec.New(0, 0, 0), vec.New(0, 1, 0)) // points away from the sphere
-	got := RayColor(r, world)
-	want := Sky(r)
-	if got != want {
-		t.Errorf("RayColor(miss) = %+v, want Sky = %+v", got, want)
+	rng := rand.New(rand.NewSource(1))
+	got := rayColor(ray.New(vec.New(0, 0, 0), vec.New(0, 0, -1)), world, 0, rng)
+	if got != (vec.New(0, 0, 0)) {
+		t.Errorf("depth 0 color = %+v, want black", got)
+	}
+}
+
+func TestRayColorMissIsSky(t *testing.T) {
+	world := &hit.List{}
+	world.Add(hit.Sphere{Center: vec.New(0, 0, -1), Radius: 0.5})
+	rng := rand.New(rand.NewSource(1))
+	r := ray.New(vec.New(0, 0, 0), vec.New(0, 1, 0)) // away from the sphere
+	if got, want := rayColor(r, world, 10, rng), Sky(r); got != want {
+		t.Errorf("miss color = %+v, want Sky %+v", got, want)
 	}
 }
 
 func TestRenderDimensionsAndGradient(t *testing.T) {
 	w, h := 20, 30
-	img := Render(w, h, &hit.List{}) // empty world -> pure sky
+	img := Render(w, h, 16, 2, &hit.List{}) // empty world -> pure sky
 	if img.Width != w || img.Height != h {
 		t.Fatalf("image is %dx%d, want %dx%d", img.Width, img.Height, w, h)
 	}
-	top := img.At(w/2, 0)
-	bottom := img.At(w/2, h-1)
-	if top.R >= bottom.R {
+	if top, bottom := img.At(w/2, 0), img.At(w/2, h-1); top.R >= bottom.R {
 		t.Errorf("expected top red %d < bottom red %d (bluer at top)", top.R, bottom.R)
 	}
 }

@@ -3,7 +3,10 @@
 // returns a new vector and never mutates its receiver.
 package vec
 
-import "math"
+import (
+	"math"
+	"math/rand"
+)
 
 // Vec3 is a 3-component vector.
 type Vec3 struct {
@@ -82,4 +85,38 @@ func (v Vec3) Unit() Vec3 {
 		panic("vec: cannot normalize a zero-length vector")
 	}
 	return v.Div(l)
+}
+
+// --- Random sampling helpers (added in phase 4) ---
+
+// Random returns a vector whose components are each uniform in [min, max).
+func Random(rng *rand.Rand, min, max float64) Vec3 {
+	span := max - min
+	return Vec3{
+		min + span*rng.Float64(),
+		min + span*rng.Float64(),
+		min + span*rng.Float64(),
+	}
+}
+
+// RandomInUnitSphere returns a uniformly distributed point strictly inside the
+// unit sphere, using rejection sampling.
+func RandomInUnitSphere(rng *rand.Rand) Vec3 {
+	for {
+		p := Random(rng, -1, 1)
+		if p.LengthSquared() < 1 {
+			return p
+		}
+	}
+}
+
+// RandomUnitVector returns a random unit-length direction (uniform on the unit
+// sphere), used for Lambertian scattering.
+func RandomUnitVector(rng *rand.Rand) Vec3 {
+	for {
+		p := RandomInUnitSphere(rng)
+		if p.LengthSquared() > 1e-160 {
+			return p.Unit()
+		}
+	}
 }
